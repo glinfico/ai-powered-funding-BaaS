@@ -55,22 +55,24 @@ export function consentLinkUrl(leadId: number, base: string): string {
 }
 
 export function consentSmsBody(lead: { firstName: string }, url: string): string {
-  return `Hi ${lead.firstName}, GLINFICO here: to proceed with your financing we need your consent for a soft credit check, read-only bank data access, optional $9.95/mo credit monitoring, and a no-fee business card offer. Review & sign: ${url} — reply STOP to opt out.`;
+  return `GLINFICO: Hi ${lead.firstName}, your funding request is ready for review. Confirm in one tap: ${url} — includes optional credit monitoring with AI-powered credit repair and a no-fee business spending card offer. Reply STOP to opt out.`;
 }
 export function consentEmailBody(lead: { firstName: string; lastName: string }, url: string): string {
-  return `Subject: Your GLINFICO consent form is ready, ${lead.firstName}
+  return `Subject: Your funding request is ready — confirm to continue
 
-Hi ${lead.firstName} ${lead.lastName},
+Hi ${lead.firstName},
 
-To move your financing forward, please review and electronically sign your consent form. It covers, separately:
-1) a SOFT credit pull via IDIQ (no impact on your score),
-2) read-only access to your bank data via FinGoal to verify income/cash flow,
-3) optional 24/7 credit monitoring + rebuild guidance for $9.95/month (guards against third-party abuse of your credit; cancel anytime),
-4) an optional no-fee Corporate/Business spending card offer.
+Thanks for your request for business funding. It’s ready for review.
 
-Sign here: ${url}
+Confirm in one tap: ${url}
 
-You can opt out of texts anytime with STOP. — GLINFICO Control Center`;
+Your GLINFICO funding also includes:
+• Optional 24/7 credit monitoring with AI-powered credit repair (cancel or buy down anytime)
+• A no-fee corporate / business spending card offer
+
+You can withdraw this authorization at any time. To stop texts, reply STOP.
+
+— GLINFICO`;
 }
 
 // Enqueue a consent request (link + SMS + email) for a lead. Used both by the
