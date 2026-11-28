@@ -24,6 +24,7 @@ export function bandFor(credit: number) {
 }
 
 export function enrichLead(lead: { id: number; score: number; estimatedValue: number }): EnrichmentRow {
+  if (process.env.ENRICHMENT_SIMULATION !== "on") throw new Error("Simulated enrichment is OFF for real data - a real IDIQ/FinGoal connector is required (ENRICHMENT_SIMULATION=on for tests only).");
   const s = lead.id * 17 + lead.score * 31;
   const r = (n: number) => rand(s + n);
 

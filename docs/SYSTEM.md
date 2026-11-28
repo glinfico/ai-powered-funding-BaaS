@@ -86,4 +86,5 @@
 - Never overwrite existing logic without reading it first and getting approval.
 - Never click "Seed lender book + deals from bank history" (it creates test data).
 - Never touch the `id_ledger` table.
+- Never score real leads with simulated data: `enrichLead` is locked unless ENRICHMENT_SIMULATION=on (tests only). Scores must come from real IDIQ/FinGoal data; no data means no score.
 - Never print or share secrets; keys live in Doppler → Netlify.
