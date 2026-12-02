@@ -19,7 +19,7 @@ export function purchasedConsentRows(lead: { id: number; createdAt: string | Dat
     const expiresAt = new Date(capturedAt.getTime() + 365 * 86400000);
     const vendorName = lead.vendorName && lead.vendorName !== "Purchased Lead Vendor" ? lead.vendorName : vendorForLead(lead.id, lead.batchId);
     return {
-      leadId: lead.id, scope, status: "Granted", basis: "Purchased-Transferred",
+      leadId: lead.id, scope, status: "Purchased", basis: "Purchased-Transferred",
       vendorName,
       evidenceRef: `CONSENT-${vendorName.replace(/[^A-Z]/gi, "").slice(0, 4).toUpperCase()}-${String(lead.id).padStart(6, "0")}-${scope.replace("_", "-").toUpperCase()}`,
       consentTextVersion: "loan-application-consent-v1 (consented in bank loan application; transferred with bank DB lead — covers credit pull + banking search + monitoring)",

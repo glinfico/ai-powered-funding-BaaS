@@ -128,6 +128,10 @@ export async function POST(req: NextRequest) {
       if (b.leadId) { const [l] = await db.select().from(leads).where(eq(leads.id, Number(b.leadId))); if (l) targets = [l]; }
       else targets = await db.execute(sql`SELECT id, first_name AS "firstName", last_name AS "lastName", email, company, loan_outcome AS "loanOutcome", loan_amount AS "loanAmount", score, status, created_at AS "createdAt" FROM leads WHERE acquisition_type <> 'Prospected' ORDER BY id LIMIT 500`).then((r: any) => r.rows || r);
       let generated = 0;
+      // Owner rule: DPE requires a signed PCF (basis Direct Opt-In)
+      { const sr: any = await db.execute(sql`SELECT DISTINCT lead_id FROM consent_records WHERE basis = 'Direct Opt-In' AND status = 'Granted'`);
+        const signed = new Set((sr.rows || sr).map((r: any) => Number(r.lead_id)));
+        targets = targets.filter((l: any) => signed.has(Number(l.id))); }
       for (const l of targets) {
         const [e] = await db.select().from(enrichments).where(eq(enrichments.leadId, l.id));
         const [d] = await db.select().from(deals).where(eq(deals.leadId, l.id)).orderBy(desc(deals.id)).limit(1);
