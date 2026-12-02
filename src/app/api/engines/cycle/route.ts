@@ -1,3 +1,4 @@
+import { runConsentReminders } from "@/lib/consentReminders";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { POST as runEngine } from "../route";
@@ -21,6 +22,7 @@ export async function POST(req: NextRequest) {
   const results: Record<string, unknown> = {};
   // 0) Pull lenders / funders / investors from the main Supabase project (master).
   try { results.SYNC = await runDirectorySync(8000); } catch (e: any) { results.SYNC = { ok: false, error: e?.message || "sync failed" }; }
+  try { results.REMINDERS = await runConsentReminders(); } catch (e: any) { results.REMINDERS = { ok: false, error: e?.message || "reminders failed" }; }
   for (const engine of ["IDE", "LAE", "ACE", "DPE"]) {
     try {
       const r = await runEngine(new NextRequest(new URL("/api/engines", req.url), {

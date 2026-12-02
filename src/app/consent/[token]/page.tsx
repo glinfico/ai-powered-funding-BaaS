@@ -1,17 +1,13 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { ShieldCheck, Check, Landmark, BellRing, CreditCard } from "lucide-react";
+import { PCF_AUTHS, PCF_MONITORING } from "@/lib/pcfContent";
 
 // Legal links — replace with your final URLs (counsel-approved).
 const LEGAL = { terms: "https://fod.glinfico.com/terms", privacy: "https://fod.glinfico.com/privacy", esign: "https://fod.glinfico.com/e-sign" };
-const AUTHS = [
-  "Securely connect to my business bank account(s) through our data provider to review my account and transaction data.",
-  "Obtain my credit information through a soft inquiry, which will not affect my credit score.",
-  "Share my application and this information with lenders, brokers and investors in GLINFICO\u2019s network to find funding offers for me.",
-  "Contact me about this request by phone, text and email.",
-];
+const AUTHS = PCF_AUTHS;
 const CORE = ["credit_pull", "banking_search", "communications"];
-const MONITORING = { id: "m3149", price: "$31.49/mo", note: "Includes AI-powered credit repair \u00b7 buy down to a lower plan or cancel anytime" };
+const MONITORING = PCF_MONITORING;
 
 export default function ConsentPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);

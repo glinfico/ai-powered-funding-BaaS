@@ -1,5 +1,6 @@
 "use client";
 
+import { PCF_AUTHS, PCF_MONITORING, PCF_CARD, REMINDER_MAX, REMINDER_EVERY_HOURS, reminderSms, reminderEmail } from "@/lib/pcfContent";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Handshake, Users, Landmark, Briefcase, FileText, GitBranch, CheckSquare,
@@ -643,7 +644,20 @@ export default function ControlCenter() {
                 )}
                 <p className="text-[11px] text-stone-500 mt-2 flex gap-1.5"><Ban className="w-4 h-4 shrink-0 text-red-500" />Inbound <b>STOP</b> webhook: <code className="bg-stone-100 px-1 rounded">POST /api/consent/webhook</code> — point Twilio's Messaging webhook there; it revokes communications consent instantly.</p>
               </div>
-            <div className="bg-stone-950 text-white rounded-2xl p-5">
+            <div className="bg-white border border-stone-200 rounded-2xl p-5">
+<div className="font-black flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-700" /> PCF — what borrowers see</div>
+<div className="mt-3 text-[11px] font-black text-stone-500">STEP 1 · BY TAPPING CONFIRM, I AUTHORIZE GLINFICO TO:</div>
+<ul className="mt-1 space-y-1">{PCF_AUTHS.map(a => <li key={a} className="text-xs text-stone-700">✓ {a}</li>)}</ul>
+<div className="mt-3 text-[11px] font-black text-stone-500">STEP 2 · OPTIONAL EXTRAS</div>
+<div className="text-xs text-stone-700 mt-1">• 24/7 credit monitoring + AI-powered credit repair — {PCF_MONITORING.price} ({PCF_MONITORING.note})</div>
+<div className="text-xs text-stone-700">• {PCF_CARD.title} — {PCF_CARD.note}</div>
+<div className="mt-3 text-[11px] font-black text-stone-500">FOLLOW-UP · every {REMINDER_EVERY_HOURS}h if unsigned, up to {REMINDER_MAX} times, then flagged for staff</div>
+<div className="mt-1 text-[11px] font-bold text-stone-600">Text</div>
+<pre className="whitespace-pre-wrap text-[11px] bg-stone-50 rounded-lg p-2 font-sans">{reminderSms("[First name]", "[link]")}</pre>
+<div className="mt-1 text-[11px] font-bold text-stone-600">Email</div>
+<pre className="whitespace-pre-wrap text-[11px] bg-stone-50 rounded-lg p-2 font-sans">{reminderEmail("[First name]", "[link]")}</pre>
+</div>
+<div className="bg-stone-950 text-white rounded-2xl p-5">
               <div className="text-[11px] font-black text-emerald-400">PREVIEW</div>
               {aiResult ? (
                 <div className="mt-3">
