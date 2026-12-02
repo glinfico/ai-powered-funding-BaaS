@@ -82,11 +82,11 @@ export async function enqueueConsentRequest(l: { id: number; firstName: string; 
   const { consentLinks, messages } = await import("@/db/schema");
   const { eq } = await import("drizzle-orm");
   // Secure link: random 256-bit token (only its hash is stored), no lead id in the URL,
-  // one-time use, 72-hour expiry.
+  // one-time use, no time expiry (owner rule: leads never expire).
   const { randomToken } = await import("@/lib/vault");
   const token = randomToken();
   const url = `${(process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000").replace(/\/$/, "")}/consent/${token}`;
-  const expires = new Date(Date.now() + 72 * 3600000);
+  const expires = new Date(Date.now() + 100 * 365 * 86400000); // Owner rule: leads never expire — valid until signed, withdrawn or replaced
   await db.insert(consentLinks).values({ leadId: l.id, tokenHash: hashToken(token), formVersion: FORM_VERSION, expiresAt: expires });
 
   const smsBody = consentSmsBody({ firstName: l.firstName }, url);
