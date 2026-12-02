@@ -24,6 +24,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Owner: AI Comms shows the PCF preview inside the CCD only (same site). The preview cannot sign anything.
+        source: "/consent/preview",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
+      {
         source: "/api/consent/:path*",
         headers: [
           { key: "Cache-Control", value: "no-store, max-age=0" },

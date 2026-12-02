@@ -1,6 +1,6 @@
 "use client";
 
-import { PCF_AUTHS, PCF_MONITORING, PCF_CARD, REMINDER_MAX, REMINDER_EVERY_HOURS, reminderSms, reminderEmail } from "@/lib/pcfContent";
+import { REMINDER_MAX, REMINDER_EVERY_HOURS, reminderSms, reminderEmail } from "@/lib/pcfContent";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Handshake, Users, Landmark, Briefcase, FileText, GitBranch, CheckSquare,
@@ -53,6 +53,7 @@ export default function ControlCenter() {
   const [newDeal, setNewDeal] = useState<any>(null);
   const [newLender, setNewLender] = useState(false);
   const [aiLead, setAiLead] = useState(""); const [aiTemplate, setAiTemplate] = useState("follow_up"); const [aiResult, setAiResult] = useState<any>(null); const [aiBusy, setAiBusy] = useState(false);
+  const [pcfLink, setPcfLink] = useState("");
   const [msgLog, setMsgLog] = useState<any[]>([]);
   const [engines, setEngines] = useState<any>(null);
   const [engBusy, setEngBusy] = useState<string | false>(false);
@@ -612,6 +613,18 @@ export default function ControlCenter() {
         {/* AI COMMS + CONSENT OUTREACH */}
         {view === "ai" && (
           <div className="grid lg:grid-cols-2 gap-4 items-start">
+<div className="lg:col-span-2 bg-white border border-stone-200 rounded-2xl p-4 flex flex-wrap items-center gap-2">
+<input value={aiLead} onChange={e => setAiLead(e.target.value)} placeholder="Lead ID or AAI" className="border border-stone-300 rounded-xl px-3 py-2 text-sm w-44" />
+<button onClick={async () => { setPcfLink("Creating…"); const r = await fetch("/api/consent/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leadId: aiLead }) }); const j = await r.json().catch(() => ({})); setPcfLink(j.url || j.error || "Could not create link"); }} disabled={!aiLead} className="inline-flex items-center gap-1.5 bg-emerald-700 text-white font-black text-sm px-4 py-2 rounded-full disabled:opacity-50">Get PCF link</button>
+<div className="flex flex-wrap gap-2 items-center">
+                  <button onClick={async () => { setAiBusy(true); const r = await fetch("/api/consent/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leadId: Number(aiLead) }) }); const j = await r.json(); setAiResult({ draft: { subject: "Consent request sent", body: JSON.stringify(j.results || j) }, complianceNote: j.mode }); setAiBusy(false); if (aiLead) { const m = await fetch(`/api/consent/send?leadId=${aiLead}`); if (m.ok) setMsgLog((await m.json()).rows); } }} disabled={aiBusy || !aiLead} className="inline-flex items-center gap-1.5 bg-stone-950 text-white font-black text-sm px-4 py-2.5 rounded-full disabled:opacity-50">{aiBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}Send consent request to lead #{aiLead || "…"}</button>
+                  <button onClick={async () => { setAiBusy(true); const r = await fetch("/api/consent/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ all: true }) }); const j = await r.json(); setAiResult({ draft: { subject: `Bulk consent requests: ${j.count} leads`, body: `Mode: ${j.mode}\nFirst links:\n` + (j.results || []).map((x: any) => `lead ${x.leadId} — sms:${x.sms} email:${x.email} — ${x.link}`).join("\n") }, complianceNote: "Each link is one-time, expires in 7 days, and is HMAC-signed." }); setAiBusy(false); }} disabled={aiBusy} className="inline-flex items-center gap-1.5 bg-emerald-700 text-white font-black text-sm px-4 py-2.5 rounded-full disabled:opacity-50">Send to all pending (up to 2,000)</button>
+                  <a href={aiLead ? `/api/consent/docs?leadId=${aiLead}` : "/api/consent/docs?leadId=1"} target="_blank" className="inline-flex items-center gap-1.5 border border-stone-300 font-bold text-sm px-4 py-2.5 rounded-full">Lender doc packet (IDs excluded) ↗</a>
+                  <a href={aiLead ? `/api/consent/docs?leadId=${aiLead}&format=txt` : "/api/consent/docs?leadId=1&format=txt"} className="inline-flex items-center gap-1.5 border border-stone-300 font-bold text-sm px-4 py-2.5 rounded-full">Download packet .txt</a>
+                </div>
+{pcfLink && <div className="w-full flex gap-2 items-center"><code className="flex-1 truncate text-xs bg-stone-50 rounded-lg px-2 py-1.5">{pcfLink}</code><button onClick={() => navigator.clipboard.writeText(pcfLink)} className="text-xs font-bold border border-stone-300 rounded-full px-3 py-1.5">Copy</button></div>}
+<p className="w-full text-[11px] text-stone-500">Sending is automatic (AI Comms). These buttons are optional overrides for single cases.</p>
+</div>
             <div className="bg-white border border-stone-200 rounded-2xl p-5 space-y-3">
               <div className="font-black flex items-center gap-2"><Bot className="w-5 h-5 text-emerald-700" /> Draft a message (never auto-sends)</div>
               <input value={aiLead} onChange={e => setAiLead(e.target.value)} placeholder="Lead ID (open a lead's CCD to get it)" className="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-sm" />
@@ -625,12 +638,7 @@ export default function ControlCenter() {
               <div className="bg-white border border-stone-200 rounded-2xl p-5">
                 <div className="font-black flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-700" /> Consent formulation — automated SMS + email</div>
                 <p className="text-xs text-stone-500 mt-1 leading-relaxed">Sends a one-time e-sign link covering: soft credit inquiry · secure business bank connection · optional 24/7 credit monitoring + AI-powered credit repair (buy down or cancel anytime) · no-fee corporate / business spending card offer · comms consent with STOP. Transport: <b>Twilio for SMS, SendGrid for email</b> (server-side keys only; simulated when unset). The engine never sends SMS itself.</p>
-                <div className="flex flex-wrap gap-2 mt-3 items-center">
-                  <button onClick={async () => { setAiBusy(true); const r = await fetch("/api/consent/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leadId: Number(aiLead) }) }); const j = await r.json(); setAiResult({ draft: { subject: "Consent request sent", body: JSON.stringify(j.results || j) }, complianceNote: j.mode }); setAiBusy(false); if (aiLead) { const m = await fetch(`/api/consent/send?leadId=${aiLead}`); if (m.ok) setMsgLog((await m.json()).rows); } }} disabled={aiBusy || !aiLead} className="inline-flex items-center gap-1.5 bg-stone-950 text-white font-black text-sm px-4 py-2.5 rounded-full disabled:opacity-50">{aiBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}Send consent request to lead #{aiLead || "…"}</button>
-                  <button onClick={async () => { setAiBusy(true); const r = await fetch("/api/consent/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ all: true }) }); const j = await r.json(); setAiResult({ draft: { subject: `Bulk consent requests: ${j.count} leads`, body: `Mode: ${j.mode}\nFirst links:\n` + (j.results || []).map((x: any) => `lead ${x.leadId} — sms:${x.sms} email:${x.email} — ${x.link}`).join("\n") }, complianceNote: "Each link is one-time, expires in 7 days, and is HMAC-signed." }); setAiBusy(false); }} disabled={aiBusy} className="inline-flex items-center gap-1.5 bg-emerald-700 text-white font-black text-sm px-4 py-2.5 rounded-full disabled:opacity-50">Send to all pending (up to 2,000)</button>
-                  <a href={aiLead ? `/api/consent/docs?leadId=${aiLead}` : "/api/consent/docs?leadId=1"} target="_blank" className="inline-flex items-center gap-1.5 border border-stone-300 font-bold text-sm px-4 py-2.5 rounded-full">Lender doc packet (IDs excluded) ↗</a>
-                  <a href={aiLead ? `/api/consent/docs?leadId=${aiLead}&format=txt` : "/api/consent/docs?leadId=1&format=txt"} className="inline-flex items-center gap-1.5 border border-stone-300 font-bold text-sm px-4 py-2.5 rounded-full">Download packet .txt</a>
-                </div>
+                
                 {msgLog.length > 0 && (
                   <div className="mt-3 space-y-1">
                     {msgLog.map(m => (
@@ -645,16 +653,14 @@ export default function ControlCenter() {
                 <p className="text-[11px] text-stone-500 mt-2 flex gap-1.5"><Ban className="w-4 h-4 shrink-0 text-red-500" />Inbound <b>STOP</b> webhook: <code className="bg-stone-100 px-1 rounded">POST /api/consent/webhook</code> — point Twilio's Messaging webhook there; it revokes communications consent instantly.</p>
               </div>
             <div className="bg-white border border-stone-200 rounded-2xl p-5">
-<div className="font-black flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-700" /> PCF — what borrowers see</div>
-<div className="mt-3 text-[11px] font-black text-stone-500">STEP 1 · BY TAPPING CONFIRM, I AUTHORIZE GLINFICO TO:</div>
-<ul className="mt-1 space-y-1">{PCF_AUTHS.map(a => <li key={a} className="text-xs text-stone-700">✓ {a}</li>)}</ul>
-<div className="mt-3 text-[11px] font-black text-stone-500">STEP 2 · OPTIONAL EXTRAS</div>
-<div className="text-xs text-stone-700 mt-1">• 24/7 credit monitoring + AI-powered credit repair — {PCF_MONITORING.price} ({PCF_MONITORING.note})</div>
-<div className="text-xs text-stone-700">• {PCF_CARD.title} — {PCF_CARD.note}</div>
-<div className="mt-3 text-[11px] font-black text-stone-500">FOLLOW-UP · every {REMINDER_EVERY_HOURS}h if unsigned, up to {REMINDER_MAX} times, then flagged for staff</div>
-<div className="mt-1 text-[11px] font-bold text-stone-600">Text</div>
+<div className="font-black flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-700" /> PCF — live form (exactly what borrowers see)</div>
+<iframe src="/consent/preview" title="PCF preview" className="mt-3 w-full h-[640px] rounded-xl border border-stone-200 bg-[#faf9f5]" />
+</div>
+<div className="bg-white border border-stone-200 rounded-2xl p-5">
+<div className="font-black">Follow-up — every {REMINDER_EVERY_HOURS}h if unsigned, up to {REMINDER_MAX} times, then flagged for staff</div>
+<div className="mt-2 text-[11px] font-bold text-stone-600">Text</div>
 <pre className="whitespace-pre-wrap text-[11px] bg-stone-50 rounded-lg p-2 font-sans">{reminderSms("[First name]", "[link]")}</pre>
-<div className="mt-1 text-[11px] font-bold text-stone-600">Email</div>
+<div className="mt-2 text-[11px] font-bold text-stone-600">Email</div>
 <pre className="whitespace-pre-wrap text-[11px] bg-stone-50 rounded-lg p-2 font-sans">{reminderEmail("[First name]", "[link]")}</pre>
 </div>
 <div className="bg-stone-950 text-white rounded-2xl p-5">

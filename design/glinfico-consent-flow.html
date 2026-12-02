@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirm your funding request | GLINFICO</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap">
+
+<!-- ============ 1. CONFIG (edit; leave a value null to hide that part) ============ -->
+<script>
+window.GLINFICO_CONSENT_CONFIG = {
+  endpoint: "/api/consent",            // your backend base path (see INTEGRATION.md)
+  wordingVersion: "2026-11-v1",         // bump whenever any consent wording changes
+  withdrawUrl: "/consent/withdraw",
+  termsUrl: "/terms",
+  privacyUrl: "/privacy",
+  esignUrl: "/esign-consent",
+  nextUrl: "/dashboard",                // where to go when the flow ends
+  monitoring: null,                     // e.g. { provider: "Provider Name", price: "9.99" }
+  card: null,                           // e.g. { issuer: "Issuer Name", disclosure: "GLINFICO may receive compensation if you apply." }
+  onConfirmed: null                     // optional async fn(response): launch your bank-link step here
+};
+</script>
+
+<!-- ============ 2. STYLES (scoped to #glinfico-consent) ============ -->
+<style>
+#glinfico-consent{--navy:#0B1F3A;--teal:#00D6B4;--teal-d:#007A68;--bg:#F4F7FA;--line:#D8E0E7;--muted:#4A6073;
+  box-sizing:border-box;max-width:440px;margin:0 auto;padding:28px 24px 24px;background:var(--bg);color:var(--navy);
+  font-family:Inter,system-ui,Arial,sans-serif;display:flex;flex-direction:column;gap:18px;min-height:100vh}
+#glinfico-consent *{box-sizing:border-box}
+#glinfico-consent .gc-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+#glinfico-consent .gc-brand{font-weight:700;font-size:13px;letter-spacing:2px;color:var(--navy)}
+#glinfico-consent h1{margin:0;font-family:"Source Serif 4",Georgia,serif;font-size:30px;line-height:1.15}
+#glinfico-consent h2{margin:0;font-family:"Source Serif 4",Georgia,serif;font-size:20px}
+#glinfico-consent p{margin:0;font-size:15px;line-height:1.5;color:var(--muted)}
+#glinfico-consent .gc-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+#glinfico-consent .gc-lead{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--teal-d)}
+#glinfico-consent .gc-row{display:flex;gap:12px;align-items:flex-start}
+#glinfico-consent .gc-row p{font-size:14px;line-height:1.45;color:var(--navy)}
+#glinfico-consent .gc-dot{flex:none;width:36px;height:36px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center}
+#glinfico-consent .gc-foot{margin-top:auto;display:flex;flex-direction:column;gap:12px}
+#glinfico-consent .gc-small{font-size:12px;text-align:center}
+#glinfico-consent a{color:var(--navy);text-decoration:underline}
+#glinfico-consent .gc-btn{min-height:54px;border:0;border-radius:14px;background:var(--teal);color:var(--navy);font:700 17px Inter,system-ui,sans-serif;cursor:pointer}
+#glinfico-consent .gc-btn[disabled]{opacity:.6;cursor:wait}
+#glinfico-consent .gc-pair{display:flex;gap:10px}
+#glinfico-consent .gc-pair button{flex:1;min-height:46px;border-radius:12px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;border:1px solid #9FB1C1;background:#fff;color:var(--navy)}
+#glinfico-consent .gc-pair button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+#glinfico-consent .gc-err{padding:12px 14px;border-radius:12px;background:#FDECEA;color:#8A1C12;font-size:14px;line-height:1.4}
+#glinfico-consent button:focus-visible,#glinfico-consent a:focus-visible{outline:3px solid #0B1F3A;outline-offset:2px}
+</style>
+</head>
+<body style="margin:0;background:#F4F7FA">
+
+<!-- ============ 3. MOUNT POINT ============ -->
+<main id="glinfico-consent" aria-live="polite"></main>
+
+<!-- ============ 4. LOGIC ============ -->
+<script>
+(function () {
+  var cfg = Object.assign({ endpoint: "/api/consent", wordingVersion: "v1", nextUrl: "/" }, window.GLINFICO_CONSENT_CONFIG || {});
+  var q = new URLSearchParams(location.search);
+  // The lead's link should carry: ?lead=<id>&t=<single-use token>&fn=<first name>&src=<source>&d=<date>
+  var lead = { id: q.get("lead"), token: q.get("t"), firstName: q.get("fn") || "there",
+               source: q.get("src") || "your recent submission", date: q.get("d") || "" };
+  var root = document.getElementById("glinfico-consent");
+
+  // These exact strings are shown to the lead AND sent to the server as the consent record.
+  var AUTH = [
+    { key: "bank_data",   text: "Securely connect to my business bank account(s) through our data provider to review my account and transaction data.",
+      icon: '<rect x="3" y="10" width="18" height="11" rx="2"/><path d="M12 3l9 5H3z"/>' },
+    { key: "soft_credit", text: "Obtain my credit information through a soft inquiry, which will not affect my credit score.",
+      icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>' },
+    { key: "share_network", text: "Share my application and this information with lenders, brokers and investors in GLINFICO\u2019s network to find funding offers for me.",
+      icon: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.5-4M8.2 13l7.5 4"/>' },
+    { key: "contact", text: "Contact me about this request by phone, text and email.",
+      icon: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>' }
+  ];
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function top(n, total) { return '<div class="gc-top"><span class="gc-brand">GLINFICO</span><span>Step ' + n + ' of ' + total + '</span></div>'; }
+  function post(path, body) {
+    return fetch(cfg.endpoint + path, { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json().catch(function () { return {}; }); });
+  }
+  function showError(msg) {
+    var el = root.querySelector(".gc-err");
+    if (!el) { el = document.createElement("div"); el.className = "gc-err"; el.setAttribute("role", "alert"); root.querySelector(".gc-foot").prepend(el); }
+    el.textContent = msg;
+  }
+  var hasExtras = !!(cfg.monitoring || cfg.card);
+  var totalSteps = hasExtras ? 2 : 1;
+
+  function renderConsent() {
+    root.innerHTML = top(1, totalSteps) +
+      '<div style="display:flex;flex-direction:column;gap:10px"><h1>We\u2019ve received your funding request</h1>' +
+      '<p>Thanks, ' + esc(lead.firstName) + '. Your request for business funding from ' + esc(lead.source) +
+      (lead.date ? ' on ' + esc(lead.date) : '') + ' is ready for review. Please confirm below to continue.</p></div>' +
+      '<div class="gc-card"><p class="gc-lead">BY TAPPING CONFIRM, I AUTHORIZE GLINFICO TO:</p>' +
+      AUTH.map(function (a) {
+        return '<div class="gc-row"><div class="gc-dot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B1F3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + a.icon + '</svg></div><p>' + a.text + '</p></div>';
+      }).join("") + '</div>' +
+      '<div class="gc-foot"><button type="button" class="gc-btn" id="gc-confirm">Confirm &amp; Continue</button>' +
+      '<p class="gc-small">You can withdraw this authorization at any time <a href="' + esc(cfg.withdrawUrl) + '">here</a>.<br>' +
+      '<a href="' + esc(cfg.termsUrl) + '">Terms</a> &middot; <a href="' + esc(cfg.privacyUrl) + '">Privacy Policy</a> &middot; <a href="' + esc(cfg.esignUrl) + '">E-Sign Consent</a></p></div>';
+
+    var btn = document.getElementById("gc-confirm");
+    btn.addEventListener("click", function () {
+      btn.disabled = true; btn.textContent = "Confirming\u2026";
+      post("/confirm", {
+        lead_id: lead.id, token: lead.token, wording_version: cfg.wordingVersion,
+        authorizations: AUTH.map(function (a) { return { key: a.key, text: a.text }; }),
+        shown_headline: document.querySelector("#glinfico-consent h1").textContent,
+        client_time: new Date().toISOString(), user_agent: navigator.userAgent, page_url: location.pathname
+      }).then(function (resp) {
+        return cfg.onConfirmed ? cfg.onConfirmed(resp) : null;
+      }).then(function () {
+        hasExtras ? renderExtras() : finish();
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = "Confirm & Continue";
+        showError("We couldn\u2019t save your confirmation. Check your connection, then tap Confirm & Continue again.");
+      });
+    });
+  }
+
+  var choices = { monitoring: "none", card: "none" };
+  function offer(key, title, body, addLabel) {
+    return '<div class="gc-card" data-offer="' + key + '" style="gap:10px"><p class="gc-lead">OPTIONAL</p><h2>' + title + '</h2><p style="font-size:14px">' + body + '</p>' +
+      '<div class="gc-pair"><button type="button" data-choice="added" aria-pressed="false">' + addLabel + '</button>' +
+      '<button type="button" data-choice="declined" aria-pressed="false">No thanks</button></div></div>';
+  }
+  function renderExtras() {
+    var html = top(2, 2) + '<div style="display:flex;flex-direction:column;gap:10px"><h1>You\u2019re confirmed</h1>' +
+      '<p>We\u2019re reviewing your request now. Below are optional extras. Nothing is added unless you choose it.</p></div>';
+    if (cfg.monitoring) html += offer("monitoring", "Credit monitoring",
+      "Get alerts if your credit information changes. $" + esc(cfg.monitoring.price) + "/month from " + esc(cfg.monitoring.provider) + ", billed to you separately. Cancel anytime.", "Add");
+    if (cfg.card) html += offer("card", "Business spending card",
+      "Apply for a " + esc(cfg.card.issuer) + " business card with no annual fee. Subject to approval; issuer\u2019s terms apply." + (cfg.card.disclosure ? " " + esc(cfg.card.disclosure) : ""), "Apply");
+    html += '<div class="gc-foot"><button type="button" class="gc-btn" id="gc-next">Continue to my funding options</button></div>';
+    root.innerHTML = html;
+
+    root.querySelectorAll("[data-offer]").forEach(function (box) {
+      box.querySelectorAll("button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          choices[box.getAttribute("data-offer")] = b.getAttribute("data-choice");
+          box.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        });
+      });
+    });
+    var next = document.getElementById("gc-next");
+    next.addEventListener("click", function () {
+      next.disabled = true;
+      post("/extras", { lead_id: lead.id, token: lead.token, wording_version: cfg.wordingVersion, monitoring: choices.monitoring, card: choices.card })
+        .then(finish)
+        .catch(function () { next.disabled = false; showError("We couldn\u2019t save your choices. Tap Continue to try again."); });
+    });
+  }
+  function finish() { location.assign(cfg.nextUrl); }
+
+  if (!lead.id || !lead.token) {
+    root.innerHTML = top(1, totalSteps) + '<h1>This link has expired</h1><p>Open the most recent message we sent you, or contact GLINFICO for a new link.</p>';
+  } else { renderConsent(); }
+})();
+</script>
+</body>
+</html>
