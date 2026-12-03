@@ -35,7 +35,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ token: str
     src = /pfe|fei|submit/i.test(String(row.source || "")) ? "GLINFICO" : "your bank";
     d = new Date(row.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   }
-  const qs = new URLSearchParams({ lead: "", t: token, fn, src, d }).toString();
+  const qs = new URLSearchParams({ lead: "pcf", t: token, fn, src, d }).toString();
   const html = PCF_HTML.replace("__PCF_CONFIG__", safe(JSON.stringify(CONFIG))).replace("__PCF_QS__", safe(JSON.stringify(qs)));
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
