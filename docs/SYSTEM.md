@@ -36,6 +36,35 @@
 - Runs the **reports** on each Broker.
 - **Pays the Brokers' commissions** (ACE hands the Broker's share to LAE).
 
+## 2b. Rules added in December (owner decisions)
+
+### Automation
+- No staff steps. Volume is 10K-50K leads at a time, so every process runs automatically end to end. Buttons are optional overrides only.
+- Settings the CCD needs live in Doppler (admin-glinfico, prd), never only on Netlify: a Doppler sync removes anything it does not hold. The dashboard shows a red banner when a required setting is missing (`src/lib/settingsCheck.ts`).
+
+### PCF - Personal Consent Form
+- The borrower form is Claude's design, kept unchanged in `design/glinfico-consent-flow.html` and served from `src/lib/pcfHtml.ts` at `/consent/<code>` (`src/app/consent/[token]/route.ts`). Do not rebuild the form; change only its settings.
+- Step 1: four authorisations (bank data, soft credit inquiry, sharing with GLINFICO's network, contact). Step 2: optional extras - IDIQ credit monitoring with AI-powered credit repair at $31.49/month (buy down or cancel anytime) and the Jeeves Corporate and/or Business Spending Card (no annual fee). GLINFICO is paid by both, and the form says so.
+- Stored wording = `CONSENT_TEXT` in `src/lib/consent-form.ts` (version `2026-12-v1`). It must match the form word for word.
+- Signing goes through the existing `/api/consent/form` (sealed, encrypted, basis "Direct Opt-In"). Adapters: `/api/consent/form/confirm`, `/extras`, `/withdraw`. Staff link maker: `/api/consent/link`.
+- Links never expire. Follow-up is automatic: 3 reminders every 72 hours, then 3 every 30 days, then it closes itself (`src/lib/consentReminders.ts`).
+- STOP replies and withdrawals stop all messages. Withdrawal also revokes the signed permissions.
+- Never tap Confirm on a real lead's link when testing: it records a signature. Use a test lead.
+
+### Consent
+- No running on assumed consent. Imported leads carry status "Purchased", which is proof of source, not a signature.
+- ACE uses a provider's own consent when it has one (FinGoal: the borrower gives permission when linking the bank). Otherwise the signed PCF is required (IDIQ).
+- ACE does not wait for the PCF unless a step needs it.
+- The DPE requires the signed PCF and files it in the lead's vault as "00 Signed Personal Consent Form (PCF)". The DPE runs for every deal type in the 15-minute cycle.
+
+### Time limits
+- Leads never expire.
+- A matched lender has 24 hours to respond, then the deal goes to the next lender (`src/lib/rei.ts`).
+
+### AI Comms
+- Rule: AI Comms commands all communication automatically, through whichever channel is connected (SendGrid email, Twilio text). Until one is connected, messages are recorded as simulated and nothing goes out.
+- Built so far: the first PCF is queued at intake, and follow-ups run in the engine cycle. Not built yet: automatic first PCF for leads that were imported before a channel existed.
+
 ## 3. AAI format (never change, never invent another ID system)
 `PREFIX-MMYY-<month letter><count>` — e.g. `BL-1126-N100123`
 - **Prefixes:** BL = Bulk Lead · SL = Single Lead · S = Starter Broker / Silver · G = Growth / Gold · P = Pro / Platinum · E = Enterprise / Emerald · L = Lender · I = Investor
