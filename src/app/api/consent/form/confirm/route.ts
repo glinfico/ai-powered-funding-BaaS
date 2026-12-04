@@ -12,11 +12,11 @@ export async function POST(req: NextRequest) {
   const row = (r.rows || r)[0];
   if (!row) return NextResponse.json({ ok: false, error: "Invalid link" }, { status: 403 });
   const signature = `${row.first_name || ""} ${row.last_name || ""}`.replace(/Unknown/g, "").trim() || "One-tap confirmation";
-  const scopes = { credit_pull: true, banking_search: true, communications: true, monitoring: false, card_offer: false };
+  const scopes = { credit_pull: true, banking_search: true, communications: true, share_network: true, monitoring: false, card_offer: false };
   const res = await fetch(new URL("/api/consent/form", req.url), {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-forwarded-for": req.headers.get("x-forwarded-for") || "", "user-agent": req.headers.get("user-agent") || "" },
-    body: JSON.stringify({ token, lid: Number(row.lead_id), scopes, signature }),
+    body: JSON.stringify({ token, lid: 0, scopes, signature }),
   });
   const j: any = await res.json().catch(() => ({}));
   if (res.ok && j.ok) return NextResponse.json({ ok: true, consent_id: j.envelope || j.evidence || "" });

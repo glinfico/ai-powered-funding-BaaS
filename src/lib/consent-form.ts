@@ -1,6 +1,6 @@
 import crypto from "crypto";
 
-export const FORM_VERSION = "glf-consent-v1";
+export const FORM_VERSION = "2026-12-v1";
 const SECRET = process.env.CONSENT_SIGNING_SECRET || "dev-only-change-me";
 
 export function makeToken(leadId: number): string {
@@ -17,36 +17,17 @@ export function verifyToken(leadId: number, token: string): boolean {
 
 // The consent formulation. Every scope is explicit and separately accepted.
 export const CONSENT_TEXT = {
-  title: "GLINFICO — Consent & Authorization Form",
+  title: "GLINFICO — Personal Consent Form (PCF)",
   version: FORM_VERSION,
   sections: [
-    {
-      id: "credit_pull",
-      label: "Credit report access (soft pull)",
-      text: "I authorize GLINFICO and its partner IdentityIQ (IDIQ) to obtain my consumer credit report and credit score (e.g. VantageScore/FICO) as a SOFT inquiry only. A soft pull does not affect my credit score and is not visible to other lenders.",
-    },
-    {
-      id: "banking_search",
-      label: "Banking & transaction data access",
-      text: "I authorize GLINFICO and its partner FinGoal to access my bank account and transaction data (read-only) through my bank's secure connection to verify income, cash flow and affordability for financing. I may revoke this access at any time.",
-    },
-    {
-      id: "monitoring",
-      label: "Credit monitoring & rebuild — $9.95/month",
-      text: "For a small fee of $9.95 per month, GLINFICO will monitor my credit 24/7 so that my credit is not abused by third parties (fraud alerts, new inquiries, dark-web exposure) and will provide guidance to rebuild and improve my credit so I can qualify for more loans in the future. I can cancel anytime; cancellation stops future monitoring.",
-    },
-    {
-      id: "card_offer",
-      label: "No-fee Corporate / Business spending card offer",
-      text: "As part of this program I am offered a Corporate/Business spending card with NO annual fee, subject to approval. This offer is optional and does not affect my other consents.",
-    },
-    {
-      id: "communications",
-      label: "Automated communications (SMS & email)",
-      text: "I consent to receive automated text messages and emails from GLINFICO at the phone number and email provided, including this consent request, status updates and offers. Message & data rates may apply. I can opt out at any time by replying STOP to any text or clicking unsubscribe in any email.",
-    },
+    { id: "banking_search", label: "Business bank data", text: "Securely connect to my business bank account(s) through our data provider to review my account and transaction data." },
+    { id: "credit_pull", label: "Soft credit inquiry", text: "Obtain my credit information through a soft inquiry, which will not affect my credit score." },
+    { id: "share_network", label: "Sharing with GLINFICO’s network", text: "Share my application and this information with lenders, brokers and investors in GLINFICO’s network to find funding offers for me." },
+    { id: "communications", label: "Contact by phone, text and email", text: "Contact me about this request by phone, text and email." },
+    { id: "monitoring", label: "Optional — Credit monitoring + AI-powered credit repair", text: "24/7 credit monitoring with AI-powered credit repair, provided by IDIQ. $31.49/month, billed to you separately. Buy down to a lower plan or cancel anytime. GLINFICO may receive compensation if you enroll." },
+    { id: "card_offer", label: "Optional — Corporate and/or Business Spending Card", text: "Apply for a Corporate and/or Business Spending Card from Jeeves with no annual fee. GLINFICO may receive compensation if you apply. Subject to approval; Jeeves’s terms apply." },
   ],
-  legal: "By submitting this form electronically I agree this is my electronic signature (E-SIGN Act), I am 18+ and the person named above, and I have read each authorization. GLINFICO keeps a timestamped, IP-logged record of this consent. Questions: compliance@glinfico.example.",
+  legal: "By tapping Confirm & Continue I agree this is my electronic signature (E-SIGN Act), I am 18+ and the person named above, and I have read each authorization. GLINFICO keeps a timestamped, IP-logged record of this consent. Questions: compliance@glinfico.example.",
   optOut: "Reply STOP to any text or unsubscribe from any email at any time to revoke communications consent.",
 };
 

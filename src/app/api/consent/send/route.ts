@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
     if (b.all) {
       targets = await db.execute(sql`SELECT l.id, l.first_name AS "firstName", l.email, l.phone FROM leads l
         WHERE NOT EXISTS (SELECT 1 FROM consent_links cl JOIN consent_records cr ON cr.lead_id=l.id AND cr.scope='credit_pull' AND cr.status='Granted' WHERE cl.lead_id=l.id AND cl.used_at IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.lead_id=l.id AND m.template='consent_request' AND m.status='sent')
         ORDER BY l.id LIMIT 2000`).then((r: any) => r.rows || r);
     } else {
       const id = Number(b.leadId);
@@ -50,12 +51,16 @@ export async function POST(req: NextRequest) {
       if (l) targets = [l];
     }
 
+    // Never message anyone who replied STOP (single sends and send-to-all)
+    { const oo: any = await db.execute(sql`SELECT lead_id FROM consent_records WHERE scope='communications' AND status='Revoked' UNION SELECT o.lead_id FROM messages o WHERE o.template='opt_out_ack' AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id=o.lead_id AND c.scope='communications' AND c.status='Granted')`);
+      const out = new Set((oo.rows || oo).map((x: any) => Number(x.lead_id)));
+      targets = targets.filter((l: any) => out.has(Number(l.id)) === false); }
     const results: any[] = [];
     for (const l of targets) {
-      // Secure link: random one-time token, no lead id in the URL, 72-hour expiry.
+      // Secure link: random one-time token, no lead id in the URL, no time expiry.
       const token = randomToken();
       const url = `${String(BASE).replace(/\/$/, "")}/consent/${token}`;
-      const expires = new Date(Date.now() + 72 * 3600000);
+      const expires = new Date(Date.now() + 100 * 365 * 86400000); // Owner rule: leads never expire
       await db.insert(consentLinks).values({ leadId: l.id, tokenHash: hashToken(token), formVersion: FORM_VERSION, expiresAt: expires });
 
       const smsBody = consentSmsBody({ firstName: l.firstName }, url);

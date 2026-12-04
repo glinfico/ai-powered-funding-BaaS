@@ -63,7 +63,7 @@ export async function runConsentReminders(limit = 200) {
     }
     const token = randomToken();
     const ins = rows(await db.execute(sql`INSERT INTO consent_links (lead_id, token_hash, form_version, expires_at)
-      SELECT ${l.id}, ${hashToken(token)}, form_version, NOW() + INTERVAL '100 years' FROM consent_links WHERE lead_id = ${l.id} ORDER BY id DESC LIMIT 1 RETURNING id`));
+      SELECT ${l.id}, ${hashToken(token)}, '2026-12-v1', NOW() + INTERVAL '100 years' FROM consent_links WHERE lead_id = ${l.id} ORDER BY id DESC LIMIT 1 RETURNING id`));
     if (!ins.length) continue;
     const url = `${base}/consent/${token}`;
     const first = l.firstName && l.firstName !== "Unknown" ? l.firstName : "there";
