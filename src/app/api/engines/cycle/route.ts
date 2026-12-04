@@ -1,3 +1,4 @@
+import { dailySettingsAlert } from "@/lib/settingsCheck";
 import { runConsentReminders } from "@/lib/consentReminders";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
   // 0) Pull lenders / funders / investors from the main Supabase project (master).
   try { results.SYNC = await runDirectorySync(8000); } catch (e: any) { results.SYNC = { ok: false, error: e?.message || "sync failed" }; }
   try { results.REMINDERS = await runConsentReminders(); } catch (e: any) { results.REMINDERS = { ok: false, error: e?.message || "reminders failed" }; }
+  try { results.SETTINGS = await dailySettingsAlert(); } catch (e: any) { results.SETTINGS = { ok: false, error: e?.message || "settings check failed" }; }
   for (const engine of ["IDE", "LAE", "ACE", "DPE"]) {
     try {
       const r = await runEngine(new NextRequest(new URL("/api/engines", req.url), {

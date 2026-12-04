@@ -77,6 +77,8 @@ export default function ControlCenter() {
   const [seeded, setSeeded] = useState<any>(null);
 
   const loadReports = useCallback(async () => { const r = await fetch("/api/ccd/reports", { cache: "no-store" }); if (r.ok) setReports(await r.json()); }, []);
+  const [ov, setOv] = useState<any>(null);
+  useEffect(() => { const load = () => fetch("/api/ccd/overview", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(j => { if (j) setOv(j); }).catch(() => {}); load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, []);
   const loadDeals = useCallback(async (qq = "") => { const r = await fetch(`/api/ccd/deals?pageSize=100${qq ? `&q=${encodeURIComponent(qq)}` : ""}`, { cache: "no-store" }); if (r.ok) setDeals(await r.json()); }, []);
   const [lenderQ, setLenderQ] = useState(""); const [lenderPage, setLenderPage] = useState(1); const [lenderTotal, setLenderTotal] = useState(0); const [lenderPages, setLenderPages] = useState(1);
   const [investorQ, setInvestorQ] = useState(""); const [investorPage, setInvestorPage] = useState(1); const [investorTotal, setInvestorTotal] = useState(0); const [investorPages, setInvestorPages] = useState(1);
@@ -138,9 +140,24 @@ export default function ControlCenter() {
           )}
         </div>
 
+        {ov?.settings?.missing?.length > 0 && (
+<div className="mb-4 bg-red-50 border border-red-300 rounded-2xl p-4 text-sm text-red-800"><b>Required settings are missing:</b> {ov.settings.missing.join(", ")}. Add them in Doppler (admin-glinfico → prd), then redeploy.</div>
+)}
         {/* DASHBOARD */}
         {view === "dashboard" && reports && (
           <div className="space-y-4">
+{ov?.pcf && (
+<div className="bg-white border border-stone-200 rounded-2xl p-4">
+<div className="text-[11px] font-black text-stone-500 mb-2">PCF — PERSONAL CONSENT FORM (automatic)</div>
+<div className="grid grid-cols-3 lg:grid-cols-6 gap-3 text-center">
+{[["Sent", ov.pcf.sent], ["Signed", ov.pcf.signed], ["Waiting", ov.pcf.waiting], ["Closed, no reply", ov.pcf.closed], ["Stopped or withdrawn", ov.pcf.stopped], ["Not sent yet", ov.pcf.notSent]].map((x: any) => (
+<div key={x[0]}><div className="font-black text-xl">{fmt(Number(x[1] || 0))}</div><div className="text-[11px] text-stone-500">{x[0]}</div></div>
+))}
+</div>
+<div className="text-[11px] text-stone-500 mt-2">Extras chosen: {fmt(Number(ov.pcf.monitoring || 0))} monitoring · {fmt(Number(ov.pcf.card || 0))} card{ov.settings?.waiting?.length ? " · Not connected yet: " + ov.settings.waiting.join(", ") : ""}</div>
+</div>
+)}
+
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 { l: "TOTAL DEALS", v: fmt(reports.totalDeals), s: "across all stages", i: Handshake },
