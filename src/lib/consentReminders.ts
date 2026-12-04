@@ -1,13 +1,17 @@
 import { db } from "@/db";
 import { sql } from "drizzle-orm";
-import { hashToken } from "@/lib/consent-form";
+import { hashToken, FORM_VERSION } from "@/lib/consent-form";
 import { randomToken } from "@/lib/vault";
-import { REMINDER_MAX, REMINDER_EVERY_HOURS, reminderSms, reminderEmail } from "@/lib/pcfContent";
+import { REMINDER_MAX, REMINDER_EVERY_HOURS, REMINDER_SLOW_DAYS, REMINDER_SLOW_MAX, reminderSms, reminderEmail } from "@/lib/pcfContent";
 
-// Owner rule: PCF links never expire. If a DELIVERED PCF is still unsigned, send a reminder every 72h,
-// at most 3 times (72/144/216h), then stop and flag the lead for staff. Runs only when a real channel
-// (Twilio SMS / SendGrid email) is configured — nothing is ever recorded as sent when it wasn't.
+// Fully automatic PCF follow-up — no staff step (owner rule: the volume is too large for manual work).
+//   - Links never expire.
+//   - Delivered but unsigned: a reminder every 72h, 3 times.
+//   - Still unsigned: one reminder every 30 days, 3 times.
+//   - Then the follow-up closes itself. The link still works if the borrower comes back.
+//   - Never messages anyone who replied STOP. Runs only when a real channel (Twilio / SendGrid) is connected.
 const rows = (r: any) => (r.rows || r) as any[];
+const TOTAL = REMINDER_MAX + REMINDER_SLOW_MAX;
 
 async function sendSms(to: string, body: string) {
   const sid = process.env.TWILIO_ACCOUNT_SID, tk = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_PHONE_NUMBER;
@@ -48,23 +52,21 @@ export async function runConsentReminders(limit = 200) {
          rounds AS (SELECT lead_id, count(*)::int AS n FROM messages WHERE template = 'consent_reminder_round' GROUP BY lead_id)
     SELECT s.lead_id AS id, COALESCE(r.n, 0) AS n, l.first_name AS "firstName", l.email, l.phone
     FROM sent s JOIN leads l ON l.id = s.lead_id LEFT JOIN rounds r ON r.lead_id = s.lead_id
-    WHERE s.last_at < NOW() - (${REMINDER_EVERY_HOURS}::int * INTERVAL '1 hour')
-      AND NOT EXISTS (SELECT 1 FROM messages f WHERE f.lead_id = s.lead_id AND f.template = 'consent_needs_staff')
+    WHERE s.last_at < NOW() - ((CASE WHEN COALESCE(r.n, 0) < ${REMINDER_MAX}::int THEN ${REMINDER_EVERY_HOURS}::int ELSE ${REMINDER_SLOW_DAYS}::int * 24 END) * INTERVAL '1 hour')
+      AND NOT EXISTS (SELECT 1 FROM messages f WHERE f.lead_id = s.lead_id AND f.template IN ('consent_closed', 'consent_needs_staff'))
       AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id = s.lead_id AND c.basis = 'Direct Opt-In')
       AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id = s.lead_id AND c.scope = 'communications' AND c.status = 'Revoked')
       AND NOT (EXISTS (SELECT 1 FROM messages o WHERE o.lead_id = s.lead_id AND o.template = 'opt_out_ack')
                AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id = s.lead_id AND c.scope = 'communications' AND c.status = 'Granted'))
     ORDER BY s.last_at LIMIT ${limit}`));
-  let reminded = 0, flagged = 0, failed = 0;
+  let reminded = 0, closed = 0, failed = 0;
   for (const l of due) {
-    if (Number(l.n) >= REMINDER_MAX) {
-      await logMsg(l.id, "system", "consent_needs_staff", `No signed PCF after ${REMINDER_MAX} reminders — staff follow-up needed`, "flagged");
-      flagged++; continue;
+    if (Number(l.n) >= TOTAL) {
+      await logMsg(l.id, "system", "consent_closed", `No signed PCF after ${TOTAL} reminders — follow-up closed automatically. The link still works if the borrower returns.`, "closed");
+      closed++; continue;
     }
     const token = randomToken();
-    const ins = rows(await db.execute(sql`INSERT INTO consent_links (lead_id, token_hash, form_version, expires_at)
-      SELECT ${l.id}, ${hashToken(token)}, '2026-12-v1', NOW() + INTERVAL '100 years' FROM consent_links WHERE lead_id = ${l.id} ORDER BY id DESC LIMIT 1 RETURNING id`));
-    if (!ins.length) continue;
+    await db.execute(sql`INSERT INTO consent_links (lead_id, token_hash, form_version, expires_at) VALUES (${l.id}, ${hashToken(token)}, ${FORM_VERSION}, NOW() + INTERVAL '100 years')`);
     const url = `${base}/consent/${token}`;
     const first = l.firstName && l.firstName !== "Unknown" ? l.firstName : "there";
     const smsText = reminderSms(first, url), emailText = reminderEmail(first, url);
@@ -73,9 +75,9 @@ export async function runConsentReminders(limit = 200) {
     if (s) await logMsg(l.id, "sms", "consent_reminder", smsText, s.status, s.ref);
     if (e) await logMsg(l.id, "email", "consent_reminder", emailText, e.status, e.ref);
     if (s?.status === "sent" || e?.status === "sent") {
-      await logMsg(l.id, "system", "consent_reminder_round", `Reminder ${Number(l.n) + 1} of ${REMINDER_MAX}`, "sent");
+      await logMsg(l.id, "system", "consent_reminder_round", `Reminder ${Number(l.n) + 1} of ${TOTAL}`, "sent");
       reminded++;
     } else failed++;
   }
-  return { ok: true, due: due.length, reminded, flagged, failed };
+  return { ok: true, due: due.length, reminded, closed, failed };
 }

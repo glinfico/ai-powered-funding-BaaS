@@ -9,10 +9,13 @@ export const PCF_AUTHS = [
 export const PCF_MONITORING = { id: "m3149", price: "$31.49/mo", note: "Includes AI-powered credit repair \u00b7 buy down to a lower plan or cancel anytime" };
 export const PCF_CARD = { title: "Corporate / business spending card", note: "No fee" };
 
-// Follow-up rule (owner): reminder every 72h after a delivered, unsigned PCF — max 3 (72/144/216h), then flag for staff.
+// Follow-up rule (owner): reminder every 72h after a delivered, unsigned PCF — max 3 (72/144/216h), then automatic monthly follow-up, then auto-close.
 export const REMINDER_TITLE = "Reminder: your funding request is waiting";
 export const REMINDER_MAX = 3;
 export const REMINDER_EVERY_HOURS = 72;
+// After those: fully automatic slow follow-up (no staff) — one reminder every 30 days, up to 3 times, then it closes itself.
+export const REMINDER_SLOW_DAYS = 30;
+export const REMINDER_SLOW_MAX = 3;
 export function reminderSms(firstName: string, url: string): string {
   return `GLINFICO \u2014 ${REMINDER_TITLE}. Hi ${firstName}, your funding request still needs your confirmation. It takes one tap: ${url} Reply STOP to opt out.`;
 }

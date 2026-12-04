@@ -1,6 +1,6 @@
 "use client";
 
-import { REMINDER_MAX, REMINDER_EVERY_HOURS, reminderSms, reminderEmail } from "@/lib/pcfContent";
+import { REMINDER_MAX, REMINDER_EVERY_HOURS, REMINDER_SLOW_DAYS, REMINDER_SLOW_MAX, reminderSms, reminderEmail } from "@/lib/pcfContent";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Handshake, Users, Landmark, Briefcase, FileText, GitBranch, CheckSquare,
@@ -657,7 +657,7 @@ export default function ControlCenter() {
 <iframe src="/consent/preview" title="PCF preview" className="mt-3 w-full h-[640px] rounded-xl border border-stone-200 bg-[#faf9f5]" />
 </div>
 <div className="bg-white border border-stone-200 rounded-2xl p-5">
-<div className="font-black">Follow-up — every {REMINDER_EVERY_HOURS}h if unsigned, up to {REMINDER_MAX} times, then flagged for staff</div>
+<div className="font-black">Follow-up — every {REMINDER_EVERY_HOURS}h if unsigned, up to {REMINDER_MAX} times, then every {REMINDER_SLOW_DAYS} days up to {REMINDER_SLOW_MAX} times, then closed automatically (no staff step)</div>
 <div className="mt-2 text-[11px] font-bold text-stone-600">Text</div>
 <pre className="whitespace-pre-wrap text-[11px] bg-stone-50 rounded-lg p-2 font-sans">{reminderSms("[First name]", "[link]")}</pre>
 <div className="mt-2 text-[11px] font-bold text-stone-600">Email</div>
