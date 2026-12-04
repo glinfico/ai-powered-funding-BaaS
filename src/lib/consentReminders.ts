@@ -51,6 +51,9 @@ export async function runConsentReminders(limit = 200) {
     WHERE s.last_at < NOW() - (${REMINDER_EVERY_HOURS}::int * INTERVAL '1 hour')
       AND NOT EXISTS (SELECT 1 FROM messages f WHERE f.lead_id = s.lead_id AND f.template = 'consent_needs_staff')
       AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id = s.lead_id AND c.basis = 'Direct Opt-In')
+      AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id = s.lead_id AND c.scope = 'communications' AND c.status = 'Revoked')
+      AND NOT (EXISTS (SELECT 1 FROM messages o WHERE o.lead_id = s.lead_id AND o.template = 'opt_out_ack')
+               AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id = s.lead_id AND c.scope = 'communications' AND c.status = 'Granted'))
     ORDER BY s.last_at LIMIT ${limit}`));
   let reminded = 0, flagged = 0, failed = 0;
   for (const l of due) {
