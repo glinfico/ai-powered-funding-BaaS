@@ -7,7 +7,7 @@ import { runMaDuediligence } from "@/lib/dpeMA";
 import { db } from "@/db";
 import { leads, enrichments, consentRecords, deals, lenders, docs, activities, integrationEvents } from "@/db/schema";
 import { and, count, desc, eq, gt, gte, isNotNull, lte, sql } from "drizzle-orm";
-import { renderLenderDocs } from "@/lib/consent-form";
+import { renderLenderDocs, renderSignedPcf } from "@/lib/consent-form";
 
 export const dynamic = "force-dynamic";
 
@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
       // Generate/store the lender doc packet for a lead (or all leads missing docs), IDs excluded by design.
       let targets: any[] = [];
       if (b.leadId) { const [l] = await db.select().from(leads).where(eq(leads.id, Number(b.leadId))); if (l) targets = [l]; }
-      else targets = await db.execute(sql`SELECT id, first_name AS "firstName", last_name AS "lastName", email, company, loan_outcome AS "loanOutcome", loan_amount AS "loanAmount", score, status, created_at AS "createdAt" FROM leads WHERE acquisition_type <> 'Prospected' ORDER BY id LIMIT 500`).then((r: any) => r.rows || r);
+      else targets = await db.execute(sql`SELECT id, first_name AS "firstName", last_name AS "lastName", email, phone, company, city, country, code, loan_outcome AS "loanOutcome", loan_amount AS "loanAmount", score, status, created_at AS "createdAt" FROM leads l WHERE acquisition_type <> 'Prospected' AND EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id = l.id AND c.basis = 'Direct Opt-In' AND c.status = 'Granted' AND c.captured_at < NOW() - INTERVAL '10 minutes') AND NOT EXISTS (SELECT 1 FROM docs d WHERE d.lead_id = l.id AND d.name = '00 Signed Personal Consent Form (PCF)') ORDER BY id LIMIT 100`).then((r: any) => r.rows || r);
       let generated = 0;
       // Owner rule: DPE requires a signed PCF (basis Direct Opt-In)
       { const sr: any = await db.execute(sql`SELECT DISTINCT lead_id FROM consent_records WHERE basis = 'Direct Opt-In' AND status = 'Granted'`);
@@ -136,6 +136,8 @@ export async function POST(req: NextRequest) {
         const [e] = await db.select().from(enrichments).where(eq(enrichments.leadId, l.id));
         const [d] = await db.select().from(deals).where(eq(deals.leadId, l.id)).orderBy(desc(deals.id)).limit(1);
         const packet = renderLenderDocs(l, e || null, d || null);
+        // Signed PCF goes into the lead's vault; filed last, so a lead only counts as done once its whole packet exists.
+        { const pcfDoc = await renderSignedPcf(l); if (pcfDoc) packet.push(pcfDoc); }
         for (const doc of packet) {
           const hash = require("crypto").createHash("sha256").update(doc.content).digest("hex").slice(0, 16);
           const [ex] = await db.select().from(docs).where(and(eq(docs.leadId, l.id), eq(docs.name, doc.doc)));

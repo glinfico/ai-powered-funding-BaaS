@@ -73,6 +73,7 @@ export async function runReiPass(limit = 300) {
     FROM deals d LEFT JOIN enrichments e ON e.lead_id = d.lead_id
     WHERE d.vertical IN ('REI','CRE','MA') AND d.stage IN ('Lead','Application')
       AND NOT EXISTS (SELECT 1 FROM term_sheets t WHERE t.deal_id=d.id AND t.status IN ('Sent','Accepted'))
+      AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.lead_id = d.lead_id AND c.scope = 'share_network' AND c.status = 'Revoked')
     ORDER BY d.id LIMIT ${limit}`);
 
   let issued = 0, declined = 0, review = 0, needsInfo = 0, noLender = 0;

@@ -113,3 +113,31 @@ export function renderLenderDocs(lead: any, e: any, deal: any) {
     { doc: "05 ID DOCUMENTS — NOT AUTO-GENERATED", content: "By design, ID documents are NEVER produced by the system. Identity verification runs through IDIQ IDV or a human review step. This placeholder is included so lenders know the packet is incomplete until IDV/human step completes." },
   ];
 }
+
+// DPE: the signed PCF as a packet document — exact wording, each choice, date and evidence reference.
+export async function renderSignedPcf(lead: any) {
+  const { db } = await import("@/db");
+  const { sql } = await import("drizzle-orm");
+  const r: any = await db.execute(sql`SELECT scope, status, evidence_ref, consent_text_version, captured_at FROM consent_records WHERE lead_id = ${Number(lead.id)} AND basis = 'Direct Opt-In' ORDER BY id`);
+  const rows: any[] = r.rows || r;
+  if (rows.length === 0) return null;
+  const by: Record<string, any> = {};
+  for (const x of rows) by[x.scope] = x;
+  const lines = CONSENT_TEXT.sections.map((s) => {
+    const x = by[s.id];
+    return "[" + (x && x.status === "Granted" ? "x" : " ") + "] " + s.label + ": " + s.text + " — " + (x ? x.status : "Not answered");
+  });
+  const first = rows[0];
+  const content = [
+    "SIGNED PERSONAL CONSENT FORM (PCF)",
+    "Borrower: " + lead.firstName + " " + lead.lastName + (lead.company ? " · " + lead.company : ""),
+    "AAI: " + (lead.code || "#" + lead.id),
+    "Form version: " + first.consent_text_version + " · Signed: " + new Date(first.captured_at).toISOString() + " · Evidence: " + (first.evidence_ref || "sealed envelope"),
+    "",
+    ...lines,
+    "",
+    CONSENT_TEXT.legal,
+    "The sealed, encrypted original is kept in the consent evidence ledger.",
+  ].join("\n");
+  return { doc: "00 Signed Personal Consent Form (PCF)", content };
+}

@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   for (const engine of ["IDE", "LAE", "ACE", "DPE"]) {
     try {
       const r = await runEngine(new NextRequest(new URL("/api/engines", req.url), {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(engine === "DPE" ? { engine, maOnly: true } : { engine }),
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ engine }),
       }));
       results[engine] = await r.json();
     } catch (e: any) {
