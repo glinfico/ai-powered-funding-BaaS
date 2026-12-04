@@ -30,12 +30,12 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ token: str
     const r: any = await db.execute(sql`SELECT l.first_name, l.source, cl.used_at, cl.created_at FROM consent_links cl JOIN leads l ON l.id = cl.lead_id WHERE cl.token_hash = ${hashToken(token)} ORDER BY cl.id DESC LIMIT 1`);
     const row = (r.rows || r)[0];
     if (!row) return page("This link isn\u2019t valid", "Please use the most recent link we sent you, or contact GLINFICO.", 404);
-    if (row.used_at) return page("You\u2019re already confirmed", "Thank you \u2014 your funding request is moving forward.", 200);
+    if (row.used_at) return page("You\u2019re already confirmed", "Thank you \u2014 your funding request is moving forward.<br><br><a href='/consent/withdraw?t=" + encodeURIComponent(token) + "' style='color:#555'>Withdraw my authorization</a>", 200);
     fn = row.first_name && row.first_name !== "Unknown" ? row.first_name : "there";
     src = /pfe|fei|submit/i.test(String(row.source || "")) ? "GLINFICO" : "your bank";
     d = new Date(row.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   }
   const qs = new URLSearchParams({ lead: "pcf", t: token, fn, src, d }).toString();
-  const html = PCF_HTML.replace("__PCF_CONFIG__", safe(JSON.stringify(CONFIG))).replace("__PCF_QS__", safe(JSON.stringify(qs)));
+  const html = PCF_HTML.replace("__PCF_CONFIG__", safe(JSON.stringify({ ...CONFIG, withdrawUrl: token === "preview" ? CONFIG.withdrawUrl : "/consent/withdraw?t=" + encodeURIComponent(token) }))).replace("__PCF_QS__", safe(JSON.stringify(qs)));
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
