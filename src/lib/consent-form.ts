@@ -66,7 +66,7 @@ export async function enqueueConsentRequest(l: { id: number; firstName: string; 
   // one-time use, no time expiry (owner rule: leads never expire).
   const { randomToken } = await import("@/lib/vault");
   const token = randomToken();
-  const url = `${(process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000").replace(/\/$/, "")}/consent/${token}`;
+  const url = `${(process.env.VAULT_URL || process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000").replace(/\/$/, "")}/consent/${token}`;
   const expires = new Date(Date.now() + 100 * 365 * 86400000); // Owner rule: leads never expire — valid until signed, withdrawn or replaced
   await db.insert(consentLinks).values({ leadId: l.id, tokenHash: hashToken(token), formVersion: FORM_VERSION, expiresAt: expires });
 

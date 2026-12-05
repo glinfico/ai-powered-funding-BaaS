@@ -70,7 +70,7 @@ export async function runFirstPcf(limit = PER_CYCLE) {
 
 export async function runConsentReminders(limit = PER_CYCLE) {
   if (!canSms() && !canEmail()) return { ok: true, skipped: "no delivery channel connected yet" };
-  const base = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+  const base = (process.env.VAULT_URL || process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
   if (!base) return { ok: false, skipped: "NEXT_PUBLIC_APP_URL not set" };
   const due = rows(await db.execute(sql`
     WITH sent AS (SELECT lead_id, max(created_at) AS last_at FROM messages

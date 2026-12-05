@@ -7,7 +7,7 @@ import { consentSmsBody, consentEmailBody, hashToken, FORM_VERSION } from "@/lib
 
 export const dynamic = "force-dynamic";
 
-const BASE = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
+const BASE = process.env.VAULT_URL || process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
 
 async function sendSms(to: string, body: string) {
   const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_PHONE_NUMBER;
