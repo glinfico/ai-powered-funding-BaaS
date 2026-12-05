@@ -12,9 +12,29 @@ const loanTypes = ["Business Loan", "Equipment Financing", "Commercial Real Esta
 const EMPTY_FORM = { first_name: "", last_name: "", email: "", phone: "", company: "", loan_type: "", loan_amount: "", annual_revenue: "", years_in_business: "", notes: "", purchase_price: "", ebitda: "", seller_financing: "", buyer_equity: "", industry: "" };
 const MA_FIELDS = [["purchase_price", "Purchase Price ($)", "2500000"], ["ebitda", "EBITDA or SDE ($/yr)", "600000"], ["seller_financing", "Seller Financing ($)", "250000"], ["buyer_equity", "Buyer Equity ($)", "250000"]];
 
+// REI Deal Analyzer hand-off: read the numbers the Analyzer saved (valid for 6 hours) and prefill the form.
+function readAnalysis() {
+  try {
+    const raw = sessionStorage.getItem("glinfico_rei_analysis");
+    const a = raw ? JSON.parse(raw) : null;
+    return a && Date.now() - (a.savedAt || 0) < 6 * 3600 * 1000 ? a : null;
+  } catch { return null; }
+}
+function formFromAnalysis(a) {
+  if (!a) return EMPTY_FORM;
+  const usd = (v) => (Number(v) > 0 ? "$" + Math.round(Number(v)).toLocaleString() : "n/a");
+  const loan = Number(a.ltv) > 0 && Number(a.purchasePrice) > 0 ? Math.round((Number(a.ltv) / 100) * Number(a.purchasePrice)) : 0;
+  const parts = ["purchase " + usd(a.purchasePrice), "rehab " + usd(a.rehabCost), "after-repair value " + usd(a.arv)];
+  if (a.ltv) parts.push("LTV " + a.ltv + "%");
+  if (a.ltc) parts.push("LTC " + a.ltc + "%");
+  if (a.dscr) parts.push("DSCR " + a.dscr);
+  if (a.grade) parts.push("grade " + a.grade);
+  return { ...EMPTY_FORM, loan_type: "Bridge Loan", loan_amount: loan ? String(loan) : "", notes: "From the REI Deal Analyzer: " + parts.join(", ") + "." };
+}
+
 export default function FodSubmit() {
-  const [mode, setMode] = useState(null); // null | "individual" | "bulk"
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [mode, setMode] = useState(() => (readAnalysis() ? "individual" : null)); // null | "individual" | "bulk"
+  const [form, setForm] = useState(() => formFromAnalysis(readAnalysis()));
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [csvFile, setCsvFile] = useState(null);
