@@ -110,6 +110,7 @@
 7. **Old Node server** (`server/index.js`, possibly on Render): still in use?
 
 ## 7. Never do
+- **Public site (fod.glinfico.com) — visual freeze.** Investors, vendors, partners and sponsors are looking at it. Never change its layout, UI, UX, styling or CSS, and never restyle it or "improve the look". Fix behaviour in the back end wherever possible. Front-end code may change only to fix a function that does not work or to add a button in the existing style (for example the Investors Deal Marketplace button), and each such change is shown to the owner first.
 - Never invent or change the AAI system; AAIs come **only** from the IDE.
 - Never assume how an engine works — read the code or ask the owner.
 - Never overwrite existing logic without reading it first and getting approval.
