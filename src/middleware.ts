@@ -18,7 +18,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (path.startsWith("/crm") || path.startsWith("/lab")) {
+  if (path.startsWith("/crm") || path.startsWith("/lab") || path.startsWith("/dropbox")) {
     if (!s.ok) return redirect(req, "/gate", path);
     if (s.role !== "admin") return redirect(req, "/ppg", path); // users never see the CCD
     return NextResponse.next();
@@ -38,5 +38,5 @@ function redirect(req: NextRequest, to: string, next: string) {
 }
 
 export const config = {
-  matcher: ["/crm/:path*", "/lab/:path*", "/ppg/:path*", "/api/:path*"],
+  matcher: ["/crm/:path*", "/lab/:path*", "/dropbox/:path*", "/ppg/:path*", "/api/:path*"],
 };

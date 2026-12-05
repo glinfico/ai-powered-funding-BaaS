@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 
-const ADMIN = [/^\/$/, /^\/crm/, /^\/ppg(?!\/market)/, /^\/lab/];
+const ADMIN = [/^\/crm/, /^\/lab/]; // admin screens only — never on portal or public pages
 
 export default function DropBoxButton() {
   const path = usePathname() || "";
