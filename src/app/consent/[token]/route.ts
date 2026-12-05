@@ -36,6 +36,6 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ token: str
     d = new Date(row.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   }
   const qs = new URLSearchParams({ lead: "pcf", t: token, fn, src, d }).toString();
-  const html = PCF_HTML.replace("__PCF_CONFIG__", safe(JSON.stringify({ ...CONFIG, withdrawUrl: token === "preview" ? CONFIG.withdrawUrl : "/consent/withdraw?t=" + encodeURIComponent(token) }))).replace("__PCF_QS__", safe(JSON.stringify(qs)));
+  const html = PCF_HTML.replace("__PCF_CONFIG__", safe(JSON.stringify({ ...CONFIG, withdrawUrl: token === "preview" ? CONFIG.withdrawUrl : "/consent/withdraw?t=" + encodeURIComponent(token), ...(_req.nextUrl.searchParams.get("from") === "ppg" ? { nextUrl: process.env.FINGOAL_CONNECT_URL || "/ppg" } : {}) }))).replace("__PCF_QS__", safe(JSON.stringify(qs)));
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }

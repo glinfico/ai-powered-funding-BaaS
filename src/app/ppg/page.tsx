@@ -96,6 +96,7 @@ export default function MyPortal() {
           {(me.role === "investor" || me.role === "lender") && !mustAccept && (
             <a href="/ppg/market" className="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-500 text-stone-950 rounded-full px-3 py-1.5">Secondary Market</a>
           )}
+          {me.role === "borrower" && !mustAccept && <PcfButton />}
           {rules.rules && !mustAccept && (
             <button onClick={() => setShowRules(!showRules)} className="inline-flex items-center gap-1.5 text-xs font-bold bg-white/10 border border-white/20 rounded-full px-3 py-1.5 hover:bg-white/20">
               <ScrollText className="w-3.5 h-3.5" /> {showRules ? "Back to portal" : "Membership rules"}
@@ -211,5 +212,17 @@ export default function MyPortal() {
         <p className="text-xs text-stone-500">You only see your own records. Signed in through the GLINFICO sign-in.</p>
       </main>
     </div>
+  );
+}
+
+// Borrower's own PCF, signed inside the platform (no email or text needed).
+function PcfButton() {
+  const [st, setSt] = useState<any>(null);
+  useEffect(() => { fetch("/api/ppg/pcf", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(setSt).catch(() => {}); }, []);
+  if (!st || !st.lead) return null;
+  if (st.signed) return <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-white/10 border border-white/20 rounded-full px-3 py-1.5">Consent form signed ✓</span>;
+  return (
+    <button onClick={async () => { const r = await fetch("/api/ppg/pcf", { method: "POST" }); const j = await r.json().catch(() => ({})); if (j.url) window.location.href = j.url; }}
+      className="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-500 text-stone-950 rounded-full px-3 py-1.5">Sign your consent form</button>
   );
 }
