@@ -1,3 +1,4 @@
+import { seal, vaultReady } from "@/lib/vault";
 import { backfillAllIds } from "@/lib/idBackfill";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
@@ -99,7 +100,7 @@ async function POST_original(req: NextRequest) {
           score: Math.max(0, Math.min(100, Number(o.score) || 50)),
           estimatedValue: Number(o.estimatedValue) || 0,
           city: o.city || "", country: o.country || "", address: o.address || "",
-          ssn, dob,
+          ssn: ssn ? (vaultReady() ? seal(String(ssn)) + "|" + String(ssn).replace(/\D/g, "").slice(-4) : null) : null, dob,
           acquisitionType: "Purchased", vendorName: o.vendorName || "CSV Upload — Bank DB",
           originSystem: o.originSystem || "Bank DB — Loan Application",
           loanOutcome: o.loanOutcome || "In System — No Decision Yet",

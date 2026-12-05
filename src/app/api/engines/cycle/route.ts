@@ -1,5 +1,5 @@
 import { dailySettingsAlert } from "@/lib/settingsCheck";
-import { runConsentReminders } from "@/lib/consentReminders";
+import { runConsentReminders, runFirstPcf } from "@/lib/consentReminders";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { POST as runEngine } from "../route";
@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
   const results: Record<string, unknown> = {};
   // 0) Pull lenders / funders / investors from the main Supabase project (master).
   try { results.SYNC = await runDirectorySync(8000); } catch (e: any) { results.SYNC = { ok: false, error: e?.message || "sync failed" }; }
+  try { results.FIRST_PCF = await runFirstPcf(); } catch (e: any) { results.FIRST_PCF = { ok: false, error: e?.message || "first PCF failed" }; }
   try { results.REMINDERS = await runConsentReminders(); } catch (e: any) { results.REMINDERS = { ok: false, error: e?.message || "reminders failed" }; }
   try { results.SETTINGS = await dailySettingsAlert(); } catch (e: any) { results.SETTINGS = { ok: false, error: e?.message || "settings check failed" }; }
   for (const engine of ["IDE", "LAE", "ACE", "DPE"]) {

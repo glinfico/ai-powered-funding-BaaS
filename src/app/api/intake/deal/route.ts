@@ -1,3 +1,4 @@
+import { enqueueConsentRequest } from "@/lib/consent-form";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { leads, deals, integrationEvents } from "@/db/schema";
@@ -91,6 +92,7 @@ export async function POST(req: NextRequest) {
     }).returning({ id: deals.id });
     await db.execute(sql`UPDATE deals SET vertical=${vertical}, metrics=${JSON.stringify(metrics)} WHERE id=${deal.id}`);
     await backfillIds("leads", "SL", `id = ${lead.id}`);
+    await enqueueConsentRequest({ id: lead.id, firstName: first, email, phone: str(b.phone, 40) }).catch(() => {});
     const row: any = await db.execute(sql`SELECT code FROM leads WHERE id=${lead.id}`).then((r: any) => (r.rows || r)[0]);
     await db.insert(integrationEvents).values({ type: "intake.deal_received", provider: "PFE", status: "delivered", count: 1,
       payload: JSON.stringify({ leadId: lead.id, dealId: deal.id, code: row?.code, vertical, amount }) });
